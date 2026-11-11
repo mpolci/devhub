@@ -21,11 +21,11 @@ Z = 0 sulla faccia superiore del PCB. Le quote dei componenti vengono dallo STEP
 |---|---|
 | `Lid` | Coperchio profondo: piano superiore e quattro pareti. Colonnine `Standoffs` sopra i fori H1–H4 del PCB, con i fori pilota delle viti. Fori `ButtonHoles` per i cappucci con smusso a 45° (`ButtonChamfers`), `LightPipeHoles` e `Shrouds` opachi attorno alle guide luce. Aperture USB-C sul corpo della presa, con la parete assottigliata attorno: un ribasso unico per le quattro porte frontali (`FrontUsbRecess`) e uno per porta sul retro (`BackUsbRecesses`), con i fianchi inclinati a 45°. Asole a U aperte verso il basso per le boccole, feritoie a cavallo del PCB, con le estremità alla stessa distanza dalla faccia superiore e dal fondo esterno della scatola chiusa: `VentSlots` sui fianchi (14 per lato) e `BackVentSlots` sul retro (8, fra J1 e J2, vicino all'LDO U1 e a D2); ogni parete ha la sua tasca, che non raggiunge le colonnine interne, scalino `Rebate` sul bordo interno delle pareti |
 | `BottomPlate` | Fondo con un bordo `Lip` che entra nello scalino delle pareti, colonnine cave `Columns` sotto H1–H4 con sede delle teste (`ScrewHeadBores`) e foro passante (`ScrewHoles`), due `Tongues` che chiudono dal basso le asole delle boccole e reggono i manicotti in una culla |
-| `LightPipes` | Sei guide luce Ø 3 mm (cinque LED frontali e D93), stampate in PETG trasparente insieme al coperchio |
+| `LightPipes` | Sei guide luce Ø 4 mm (cinque LED frontali e D93), stampate in PETG trasparente insieme al coperchio. Sono bicchierini cavi che scendono fino a 0,1 mm dal PCB (`LightPipeGap`) e avvolgono il LED, con pareti e cielo da 0,4 mm (`LightPipeWall`, `LightPipeTopWall`): pieni, in PETG, risultano troppo opachi. Le camicie opache del coperchio scendono alla stessa quota |
 | `PcbRef` | Collegamento a `pcb/devhub-pcb.FCStd#PCB`, solo riferimento, non si stampa |
 
-Dimensioni con i valori attuali: 106,7 × 104,4 mm in pianta, 31,9 mm di altezza (coperchio 29,2,
-gioco 0,2, fondo 2,5). Il gioco fra PCB e pareti è di 0,2 mm su tre lati e di 2,5 mm a destra
+Dimensioni con i valori attuali: 106,7 × 104,4 mm in pianta, 32,2 mm di altezza (coperchio 29,2,
+fondo 3). Il gioco fra PCB e pareti è di 0,2 mm su tre lati e di 2,5 mm a destra
 (`SideGapLeft`, `SideGapRight`), dove il ribasso frontale delle USB deve finire prima
 dell'arrotondamento dell'angolo. I cappucci dei pulsanti
 sono incassati di 0,3 mm, le guide luce sono a filo. Il fondo dei ribassi USB misura 14 × 8 mm
@@ -35,8 +35,9 @@ ribasso frontale finisce 1,5 mm prima dell'arrotondamento dell'angolo.
 Fissaggio: quattro viti autofilettanti M3 × 10–12 entrano dal fondo nelle colonnine cave, passano
 nei fori H1–H4 del PCB e si avvitano nei fori pilota delle colonnine del coperchio. Il PCB resta
 stretto fra le colonnine del coperchio e quelle del fondo; la testa appoggia 3 mm sotto il PCB.
-L'altezza del fondo la danno le colonnine: fra fondo e pareti restano 0,2 mm, nascosti dallo
-scalino, così le viti serrano il PCB senza appoggi in conflitto. Senza il fondo il PCB non è
+Le colonnine del fondo arrivano al PCB e il fondo appoggia sul bordo delle pareti, con il gioco
+`PlateSeatGap` fra i due (oggi 0); alzandolo, la quota la danno solo le colonnine e la fessura
+resta nascosta dallo scalino. Senza il fondo il PCB non è
 fissato al coperchio.
 
 Montaggio: si capovolge il coperchio, si cala il PCB a faccia in giù con i manicotti delle
@@ -146,6 +147,6 @@ fra manicotti e asole, 0,23 mm fra prese USB-C e aperture, 0,3 mm attorno a capp
 - Giochi di 0,2 mm fra i bordi anteriore, posteriore e sinistro del PCB e le pareti.
 - Innesto completo delle spine USB-C con la parete a 1,2 mm dal fronte delle prese, e ingombro
   dei pressofusi nei ribassi da 8 mm di altezza.
-- Accoppiamento del bordo del fondo (0,85 mm) nello scalino, con 0,15 mm di gioco.
+- Accoppiamento del bordo del fondo (0,9 mm) nello scalino, con 0,1 mm di gioco.
 - Quota dei cappucci rispetto alla superficie del coperchio.
-- Aderenza delle guide luce al coperchio e diffusione della luce dei LED.
+- Aderenza delle guide luce al coperchio e stampa delle pareti da 0,4 mm (una sola linea).
