@@ -14,7 +14,7 @@ static uint32_t now_ms;
 static uint8_t defaults_mask, charge_reset_mask;
 static int charge_resets[4];
 static bool measure_ok;
-static char labels[4][16];
+static char labels[4][16], relay_label[16];
 static uint16_t port_limits[4], tolerances[4], supply_ma;
 static bool save_ok;
 static int hub_resets, reboots, bootloaders;
@@ -89,6 +89,18 @@ static bool sys_label_set(uint8_t port, const char *text, uint8_t len) {
     return true;
 }
 
+static const char *sys_relay_label_get(uint8_t relay) {
+    return relay_label;
+}
+static bool sys_relay_label_set(uint8_t relay, const char *text, uint8_t len) {
+    if (len > 15 || (len && text[0] == '!')) {
+        return false;
+    }
+    memset(relay_label, 0, sizeof relay_label);
+    memcpy(relay_label, text, len);
+    return true;
+}
+
 static void sys_uid(uint8_t uid[12]) {
     for (int i = 0; i < 12; i++) {
         uid[i] = (uint8_t)(0xA0 + i);
@@ -133,6 +145,8 @@ static const proto_sys_t sys = {
     .supply_set = sys_supply_set,
     .label_get = sys_label_get,
     .label_set = sys_label_set,
+    .relay_label_get = sys_relay_label_get,
+    .relay_label_set = sys_relay_label_set,
     .request_hub_reset = sys_hub_reset,
     .request_reboot = sys_reboot,
     .request_bootloader = sys_bootloader,
@@ -145,6 +159,7 @@ static void setup(void) {
     memset(charge_resets, 0, sizeof charge_resets);
     measure_ok = true;
     memset(labels, 0, sizeof labels);
+    memset(relay_label, 0, sizeof relay_label);
     for (int i = 0; i < 4; i++) {
         port_limits[i] = 2670;
         tolerances[i] = 100;
@@ -284,6 +299,26 @@ static void test_label_commands(void) {
     CHECK_EQ(labels[1][0], 0); // cleared
     r = command(CMD_GET_LABEL, ARGS(5));
     CHECK_EQ(r[3], ST_BAD_PARAM);
+}
+
+static void test_relay_label_commands(void) {
+    setup();
+    const uint8_t *r = command(CMD_SET_RELAY_LABEL, ARGS(1, 'd', 'u', 't'));
+    CHECK_EQ(r[3], ST_OK);
+    CHECK(strcmp(relay_label, "dut") == 0);
+    CHECK_EQ(labels[0][0], 0); // port labels untouched
+    r = command(CMD_GET_RELAY_LABEL, ARGS(1));
+    CHECK_EQ(r[3], ST_OK);
+    CHECK(memcmp(&r[4], "dut\0", 4) == 0);
+    r = command(CMD_SET_RELAY_LABEL, ARGS(1, '!'));
+    CHECK_EQ(r[3], ST_BAD_PARAM);
+    r = command(CMD_SET_RELAY_LABEL, ARGS(2, 'x'));
+    CHECK_EQ(r[3], ST_BAD_PARAM);
+    r = command(CMD_GET_RELAY_LABEL, ARGS(0));
+    CHECK_EQ(r[3], ST_BAD_PARAM);
+    r = command(CMD_SET_RELAY_LABEL, ARGS(1));
+    CHECK_EQ(r[3], ST_OK);
+    CHECK_EQ(relay_label[0], 0); // cleared
 }
 
 static void test_limit_commands(void) {
@@ -441,6 +476,7 @@ int main(void) {
     RUN(test_status_without_measurements);
     RUN(test_charge_commands);
     RUN(test_label_commands);
+    RUN(test_relay_label_commands);
     RUN(test_limit_commands);
     RUN(test_set_port_and_event);
     RUN(test_bad_parameters);

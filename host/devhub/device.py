@@ -69,6 +69,18 @@ def _ports(mask: int) -> List[int]:
     return [i + 1 for i in range(8) if mask & (1 << i)]
 
 
+def _label_field(text: str) -> bytes:
+    """Label as sent to the device: UTF-8, NUL-padded."""
+    data = text.encode("utf-8")
+    if len(data) > p.LABEL_MAX_BYTES:
+        raise ValueError(f"label longer than {p.LABEL_MAX_BYTES} bytes")
+    return data.ljust(p.LABEL_MAX_BYTES + 1, b"\0")
+
+
+def _label_text(data: bytes) -> str:
+    return bytes(data).split(b"\0")[0].decode("utf-8", "replace")
+
+
 class Devhub:
     """One devhub. Ports and relays are numbered from 1.
 
@@ -226,7 +238,7 @@ class Devhub:
 
     def get_label(self, port: int) -> str:
         """Port label, "" when not set."""
-        return bytes(self._command(Command.GET_LABEL, bytes([port]))).split(b"\0")[0].decode("utf-8", "replace")
+        return _label_text(self._command(Command.GET_LABEL, bytes([port])))
 
     def get_labels(self) -> List[str]:
         """Labels of all ports, in port order."""
@@ -235,13 +247,33 @@ class Devhub:
 
     def set_label(self, port: int, text: str) -> None:
         """Set the label of a port; "" clears it."""
-        data = text.encode("utf-8")
-        if len(data) > p.LABEL_MAX_BYTES:
-            raise ValueError(f"label longer than {p.LABEL_MAX_BYTES} bytes")
-        self._command(Command.SET_LABEL, bytes([port]) + data.ljust(p.LABEL_MAX_BYTES + 1, b"\0"))
+        self._command(Command.SET_LABEL, bytes([port]) + _label_field(text))
+
+    def get_relay_label(self, relay: int = 1) -> str:
+        """Relay label, "" when not set or when the firmware has no relay labels."""
+        try:
+            return _label_text(self._command(Command.GET_RELAY_LABEL, bytes([relay])))
+        except CommandError as exc:
+            if exc.status == StatusCode.UNKNOWN_CMD:
+                return ""
+            raise
+
+    def get_relay_labels(self) -> List[str]:
+        """Labels of all relays, in relay order."""
+        info = self._info or self.info()
+        return [self.get_relay_label(relay) for relay in range(1, info.n_relays + 1)]
+
+    def set_relay_label(self, relay: int, text: str) -> None:
+        """Set the label of a relay; "" clears it."""
+        try:
+            self._command(Command.SET_RELAY_LABEL, bytes([relay]) + _label_field(text))
+        except CommandError as exc:
+            if exc.status == StatusCode.UNKNOWN_CMD:
+                raise DevhubError("this firmware has no relay labels: update it") from exc
+            raise
 
     def save_defaults(self) -> None:
-        """Write the settings (power-on ports, charge reset, labels, limits) to flash."""
+        """Write the settings (power-on ports, charge reset, port and relay labels, limits) to flash."""
         self._command(Command.SAVE_DEFAULTS)
 
     # --- System ---------------------------------------------------------------

@@ -103,7 +103,8 @@ static void cmd_status(int argc, char **argv) {
             P("        measurement not available\r\n");
         }
     }
-    P("relay: state 0x%02X (coil %s)\r\n", relay_state(), board_relay_get() ? "energized" : "released");
+    P("relay 1 %s: state 0x%02X (coil %s)\r\n", defaults_relay_label_get(0), relay_state(),
+      board_relay_get() ? "energized" : "released");
     P("efuse fault: %s, defaults mask 0x%X (%s)\r\n", board_efuse_fault() ? "yes" : "no", defaults_get(),
       defaults_from_flash() ? "flash" : "factory");
 }
@@ -400,11 +401,18 @@ static void cmd_limit(int argc, char **argv) {
 }
 
 static void cmd_label(int argc, char **argv) {
-    // label | label <n> [text]
+    // label | label <n>|relay [text]
     if (argc >= 2) {
-        int n = index_arg(argv[1], BOARD_N_PORTS);
         const char *text = argc >= 3 ? argv[2] : "";
-        if (n < 0 || argc > 3 || !defaults_label_set((uint8_t)n, text, (uint8_t)strlen(text))) {
+        uint8_t len = (uint8_t)strlen(text);
+        bool ok;
+        if (eq(argv[1], "relay")) {
+            ok = defaults_relay_label_set(0, text, len);
+        } else {
+            int n = index_arg(argv[1], BOARD_N_PORTS);
+            ok = n >= 0 && defaults_label_set((uint8_t)n, text, len);
+        }
+        if (argc > 3 || !ok) {
             usage_error();
             return;
         }
@@ -412,6 +420,7 @@ static void cmd_label(int argc, char **argv) {
     for (uint8_t p = 0; p < BOARD_N_PORTS; p++) {
         P("port %u: %s\r\n", p + 1, defaults_label_get(p));
     }
+    P("relay: %s\r\n", defaults_relay_label_get(0));
 }
 
 static void cmd_log(int argc, char **argv) {
@@ -445,7 +454,7 @@ static const command_t commands[] = {
     {"all", "on|off", cmd_all},
     {"relay", "connect|disconnect|pulse <ms>", cmd_relay},
     {"defaults", "[set <hex mask>|charge-reset <hex mask>|save]", cmd_defaults},
-    {"label", "[<n> [text]]", cmd_label},
+    {"label", "[<n>|relay [text]]", cmd_label},
     {"limit", "[<n> <mA> [tolerance ms]|supply <mA>]", cmd_limit},
     {"hub", "[status|reset|dump]", cmd_hub},
     {"ucs", "<1|2> id|init|status|dump|write <reg> <val>", cmd_ucs},

@@ -81,6 +81,9 @@ class _InfoDev:
     def get_labels(self):
         return ["", "", "Nucleo", ""]
 
+    def get_relay_labels(self):
+        return ["dut-power"]
+
 
 def test_device_matching():
     esp, stick = _devices()[1], _devices()[4]
@@ -119,7 +122,14 @@ def test_log_csv(monkeypatch, capsys):
         cli._log(Dev(), 10, duration=0)
 
 
-@pytest.mark.parametrize("text", ["", "a b", "@x", "12", "x" * 16, "è" * 8])
+def test_resolve_relay():
+    assert cli._resolve_relay(_InfoDev(), "1") == 1
+    assert cli._resolve_relay(_InfoDev(), "DUT-power") == 1
+    with pytest.raises(cli._UsageError, match="not a number nor a label"):
+        cli._resolve_relay(_InfoDev(), "nucleo")
+
+
+@pytest.mark.parametrize("text", ["", "a b", "@x", "12", "x" * 16, "è" * 8, "Relay"])
 def test_invalid_labels(text):
     with pytest.raises(cli._UsageError):
         cli._check_label(text)

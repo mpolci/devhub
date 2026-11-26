@@ -249,12 +249,14 @@ void proto_handle(const uint8_t *report, uint16_t len) {
         break;
     }
 
-    case CMD_GET_LABEL: {
-        uint8_t port = index_of(arg[0], PROTO_N_PORTS);
-        if (port == 0xFF) {
+    case CMD_GET_LABEL:
+    case CMD_GET_RELAY_LABEL: {
+        bool relay = cmd == CMD_GET_RELAY_LABEL;
+        uint8_t n = index_of(arg[0], relay ? PROTO_N_RELAYS : PROTO_N_PORTS);
+        if (n == 0xFF) {
             status = ST_BAD_PARAM;
         } else {
-            const char *label = sys->label_get(port);
+            const char *label = relay ? sys->relay_label_get(n) : sys->label_get(n);
             for (uint8_t i = 0; i < PROTO_LABEL_FIELD && label[i]; i++) {
                 data[i] = (uint8_t)label[i];
             }
@@ -262,13 +264,16 @@ void proto_handle(const uint8_t *report, uint16_t len) {
         break;
     }
 
-    case CMD_SET_LABEL: {
-        uint8_t port = index_of(arg[0], PROTO_N_PORTS);
+    case CMD_SET_LABEL:
+    case CMD_SET_RELAY_LABEL: {
+        bool relay = cmd == CMD_SET_RELAY_LABEL;
+        uint8_t n = index_of(arg[0], relay ? PROTO_N_RELAYS : PROTO_N_PORTS);
         uint8_t text_len = 0;
         while (text_len < PROTO_LABEL_FIELD && arg[1 + text_len]) {
             text_len++;
         }
-        if (port == 0xFF || !sys->label_set(port, (const char *)&arg[1], text_len)) {
+        const char *text = (const char *)&arg[1];
+        if (n == 0xFF || !(relay ? sys->relay_label_set(n, text, text_len) : sys->label_set(n, text, text_len))) {
             status = ST_BAD_PARAM;
         }
         break;

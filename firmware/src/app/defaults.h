@@ -1,5 +1,5 @@
 // Settings kept in flash: ports enabled after start-up, ports whose charge counter
-// is reset whenever they switch on, port labels, current limits.
+// is reset whenever they switch on, port and relay labels, current limits.
 #ifndef APP_DEFAULTS_H
 #define APP_DEFAULTS_H
 
@@ -18,6 +18,9 @@ void defaults_charge_reset_set(uint8_t mask);
 #define DEFAULTS_LABEL_LEN 15
 const char *defaults_label_get(uint8_t port);
 bool defaults_label_set(uint8_t port, const char *text, uint8_t len); // false if not printable or too long
+// Relay label (relay from 0, only one), same rules as the port labels.
+const char *defaults_relay_label_get(uint8_t relay);
+bool defaults_relay_label_set(uint8_t relay, const char *text, uint8_t len);
 // Current limit of each port and current the power supply can deliver, in mA.
 #define DEFAULTS_FACTORY_PORT_LIMIT_MA 2670 // set by the COMM_ILIM resistors
 #define DEFAULTS_FACTORY_SUPPLY_MA 3000

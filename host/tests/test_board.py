@@ -131,6 +131,19 @@ def test_labels(dev):
         dev.set_label(3, original[2])  # not saved to flash
 
 
+def test_relay_label(dev):
+    original = dev.get_relay_label(1)
+    try:
+        dev.set_relay_label(1, "test-relay")
+        assert dev.get_relay_labels() == ["test-relay"]
+        assert cli._resolve_relay(dev, "TEST-RELAY") == 1
+        assert "test-relay" not in dev.get_labels()  # port labels untouched
+        with pytest.raises(CommandError):
+            dev.set_relay_label(1, "a\x01")  # not printable: refused by the firmware
+    finally:
+        dev.set_relay_label(1, original)  # not saved to flash
+
+
 def test_cycle_wait_sees_the_new_enumeration(dev):
     serial = dev.info().serial
     devices = attached_devices(serial)

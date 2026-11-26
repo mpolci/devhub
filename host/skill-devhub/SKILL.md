@@ -35,7 +35,7 @@ command or option not described here, the CLI is the reference and this skill do
 - Connect, disconnect and pulse the relay.
 - Read anything: `list`, `info`, `status`, `find`, `label`, `limit`, `defaults show`.
 
-Ask first, saying what it does, before: `label <port> <text>`, `limit <...>`, `defaults
+Ask first, saying what it does, before: `label <port>|relay <text>`, `limit <...>`, `defaults
 set|charge-reset|save`, `hub reset` (every device on the hub and the devhub itself disconnect and
 enumerate again), `reboot`, `bootloader`. They change settings kept by the device or interrupt
 everything attached to it.
@@ -82,7 +82,8 @@ the port number.
 
 `relay 1 disconnect` opens the line, `connect` closes it, `cycle [--ms N]` opens it for N ms
 (10-60000, default 500) and runs in the devhub. What opening the line does depends on how the
-user wired it: ask if you do not know.
+user wired it: the label the user gave the relay (`devhub label` lists it, usable in place of
+the 1) may say it; ask if you do not know.
 
 ## Faults and warnings
 

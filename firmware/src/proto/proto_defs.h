@@ -34,12 +34,14 @@
 #define CMD_GET_LIMITS 0x37
 #define CMD_SET_PORT_LIMIT 0x38
 #define CMD_SET_SUPPLY_LIMIT 0x39
+#define CMD_GET_RELAY_LABEL 0x3A
+#define CMD_SET_RELAY_LABEL 0x3B
 #define PORT_LIMIT_MIN_MA 530 // lowest step of the port controllers
 #define TOLERANCE_MIN_MS 20
 #define TOLERANCE_MAX_MS 10000
 #define SUPPLY_LIMIT_MIN_MA 1000
 #define SUPPLY_LIMIT_MAX_MA 6000
-#define PROTO_LABEL_FIELD 16 // label bytes in GET_LABEL/SET_LABEL, NUL-padded
+#define PROTO_LABEL_FIELD 16 // label bytes in GET_LABEL/SET_LABEL and the relay ones, NUL-padded
 #define CMD_CLEAR_FAULT 0x40
 #define CMD_RESET_HUB 0x50
 #define CMD_REBOOT 0x7E

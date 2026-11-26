@@ -51,12 +51,12 @@ devhub list
 devhub info
 devhub status [--json]
 devhub port <n>|<nome>|@testo on|off|cycle [--ms 1000]|clear|reset-charge [--wait [--timeout 10]]
-devhub label [<porta> <nome>|--clear]
+devhub label [<porta>|relay <nome>|--clear]
 devhub limit [<porta> <corrente> [--tolerance ms]|supply <corrente>]
 devhub find <testo>
 devhub log [--interval 1000] [--duration secondi]
 devhub all on|off
-devhub relay <n> connect|disconnect|cycle [--ms 500]
+devhub relay <n>|<nome> connect|disconnect|cycle [--ms 500]
 devhub defaults show|set [porte...]|charge-reset [porte...]|save
 devhub hub reset
 devhub watch [--json]
@@ -97,6 +97,8 @@ con `devhub defaults save`.
 
 `devhub label 2 nucleo-f4` dà un nome alla porta 2 (fino a 15 byte, senza spazi, salvato con
 `devhub defaults save`): `status` lo mostra e i comandi lo accettano al posto del numero.
+`devhub label relay alimentazione-dut` fa lo stesso per il relè, per esempio
+`devhub relay alimentazione-dut cycle`.
 
 `devhub find <testo>` elenca le porte il cui dispositivo corrisponde al testo (produttore,
 prodotto, numero di serie, VID:PID o porta seriale); `@testo` al posto del numero sceglie la
@@ -143,7 +145,7 @@ prima di cambiare impostazioni, salvarle in flash, resettare il hub o riavviare 
 .venv/bin/python -m pytest -m board   # sul dispositivo collegato: accende e spegne porte e relè
 ```
 
-I test sulla scheda provano comandi, misure, nomi delle porte e, se su una porta c'è un
+I test sulla scheda provano comandi, misure, nomi delle porte e del relè e, se su una porta c'è un
 dispositivo, l'attesa della nuova enumerazione dopo un ciclo. Spengono e riaccendono le porte e
 azzerano la carica di alcune: prima vanno staccati i dispositivi che non devono perdere
 l'alimentazione. Le impostazioni tornano come prima e non vengono salvate in flash.

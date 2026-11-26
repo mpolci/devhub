@@ -50,6 +50,8 @@ class Command(enum.IntEnum):
     GET_LIMITS = 0x37
     SET_PORT_LIMIT = 0x38
     SET_SUPPLY_LIMIT = 0x39
+    GET_RELAY_LABEL = 0x3A
+    SET_RELAY_LABEL = 0x3B
     CLEAR_FAULT = 0x40
     RESET_HUB = 0x50
     REBOOT = 0x7E
@@ -129,7 +131,7 @@ CC_CEILING_MA = {530: 960, 960: 1280, 1070: 1280, 1280: 1600}  # hard ceiling of
 TOLERANCE_MIN_MS = 20
 TOLERANCE_MAX_MS = 10000
 INTERNAL_MAX_MA = 480  # hub, MCU, LEDs and an energized relay, worst case (architettura.md)
-LABEL_MAX_BYTES = 15  # UTF-8 bytes of a port label
+LABEL_MAX_BYTES = 15  # UTF-8 bytes of a port or relay label
 PORT_STATUS_SIZE = 9  # state, fault, warning, current (u16 mA), charge (u32 µAh)
 
 

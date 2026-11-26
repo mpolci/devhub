@@ -25,6 +25,7 @@ with Devhub() as hub:                  # Devhub("SERIAL") when several are conne
     hub.set_all(True)
     hub.pulse_relay(1, ms=2000)        # open the relay line for 2 s
     hub.set_relay(1, disconnected=True)
+    hub.get_labels(), hub.get_relay_labels()   # names given by the user, "" when not set
 ```
 
 `to_dict()` on `status()`, `info()`, ports and events gives the same structures as

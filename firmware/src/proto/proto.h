@@ -29,6 +29,8 @@ typedef struct {
     void (*supply_set)(uint16_t ma);
     const char *(*label_get)(uint8_t port);                         // port from 0
     bool (*label_set)(uint8_t port, const char *text, uint8_t len); // false if not acceptable
+    const char *(*relay_label_get)(uint8_t relay);                        // relay from 0
+    bool (*relay_label_set)(uint8_t relay, const char *text, uint8_t len); // false if not acceptable
     void (*request_hub_reset)(void);
     void (*request_reboot)(void);
     void (*request_bootloader)(void);

@@ -131,15 +131,17 @@ are kept in flash with 'defaults save'.
   devhub limit 2 0.53 --tolerance 500
   devhub limit supply 5          a 5 A power supply
 """),
-    ("label", "label [<port> <text>|--clear]", "names of the ports", f"""
-Without arguments print the label of every port; with a port and a text set
-the label of that port, with --clear remove it. A label has up to
-{p.LABEL_MAX_BYTES} bytes, no spaces, does not start with @ and is not a number. It is
-shown by 'status' and can be used in place of the port number. Labels are kept
-in flash with 'defaults save'.
+    ("label", "label [<port>|relay <text>|--clear]", "names of the ports and of the relay", f"""
+Without arguments print the label of every port and of the relay; with a port
+(or 'relay') and a text set its label, with --clear remove it. A label has up
+to {p.LABEL_MAX_BYTES} bytes, no spaces, does not start with @, and is neither a number
+nor 'relay'. It is shown by 'status' and can be used in place of the port or
+relay number. Labels are kept in flash with 'defaults save'.
 
   devhub label 2 nucleo-f4 && devhub defaults save
   devhub port nucleo-f4 cycle
+  devhub label relay dut-power
+  devhub relay dut-power cycle
 """),
     ("find", "find <text>", "ports whose device matches the text", """
 Print the ports whose attached device matches the text (macOS and Linux):
@@ -154,9 +156,10 @@ port name. Exit code 1 when no device matches.
         latched in fault stay off.
   off   switch off every port and cancel the cycles in progress.
 """),
-    ("relay", "relay <n> connect|disconnect|cycle [--ms MS]", "auxiliary relay line", f"""
+    ("relay", "relay <n>|<label> connect|disconnect|cycle [--ms MS]", "auxiliary relay line", f"""
 Control the auxiliary line on the two banana jacks (COM and NC). There is one
-relay: n is always 1. At power-on the relay is at rest: line connected.
+relay: n is always 1, or its label (see 'label'). At power-on the relay is at
+rest: line connected.
 
   connect      close the line (relay at rest).
   disconnect   open the line; the relay LED is on while the line is open.
@@ -169,7 +172,7 @@ relay: n is always 1. At power-on the relay is at rest: line connected.
     ("defaults", "defaults show|set|charge-reset [ports...]|save", "settings kept in flash", """
 Settings kept by the devhub: the ports switched on when it powers up (factory
 setting: all), the ports whose charge count restarts from zero at every
-turn-on (factory setting: none), the port labels (see 'label') and the
+turn-on (factory setting: none), the port and relay labels (see 'label') and the
 current limits (see 'limit').
 
   show                        print both settings.
@@ -322,7 +325,7 @@ def _parser() -> argparse.ArgumentParser:
     limit.add_argument("--tolerance", type=int, help="ms in current limiting before switching off")
 
     label = add("label")
-    label.add_argument("port", nargs="?", help="port number, label or @text")
+    label.add_argument("port", nargs="?", help="port number, label, @text, or 'relay'")
     label.add_argument("text", nargs="?", help="new label")
     label.add_argument("--clear", action="store_true", help="remove the label")
 
@@ -333,7 +336,7 @@ def _parser() -> argparse.ArgumentParser:
     all_.add_argument("action", choices=["on", "off"])
 
     relay = add("relay")
-    relay.add_argument("n", type=int, help="relay number, always 1")
+    relay.add_argument("n", metavar="relay", help="relay number, always 1, or its label")
     relay.add_argument("action", choices=["connect", "disconnect", "cycle"])
     relay.add_argument("--ms", type=int, default=500, help="disconnect time of a cycle (default %(default)s)")
 
@@ -362,6 +365,7 @@ def _parser() -> argparse.ArgumentParser:
 def _print_status(dev: Devhub, as_json: bool) -> int:
     status = dev.status()
     labels = dev.get_labels()
+    relay_labels = dev.get_relay_labels()
     devices = attached_devices(dev.info().serial)  # None: not available on this platform
     if as_json:
         d = status.to_dict()
@@ -369,6 +373,8 @@ def _print_status(dev: Devhub, as_json: bool) -> int:
         for port in d["ports"]:
             port["label"] = labels[port["port"] - 1] or None
             port["limit_ma"] = limits.ports_ma[port["port"] - 1]
+        for relay in d["relays"]:
+            relay["label"] = relay_labels[relay["relay"] - 1] or None
         d["supply_ma"] = limits.supply_ma
         if devices is not None:
             for port in d["ports"]:
@@ -404,7 +410,8 @@ def _print_status(dev: Devhub, as_json: bool) -> int:
         for i, relay in enumerate(status.relays):
             line = "disconnected" if relay & RelayState.DISCONNECTED else "connected"
             pulse = " (pulse in progress)" if relay & RelayState.PULSE_ACTIVE else ""
-            print(f"relay {i + 1}: {line}{pulse}")
+            name = f"relay {i + 1}" + (f" {relay_labels[i]}" if relay_labels[i] else "")
+            print(f"{name}: {line}{pulse}")
     return EXIT_FAULT if any(port.faulted for port in status.ports) else EXIT_OK
 
 
@@ -422,8 +429,9 @@ def _find(serial: str, text: str) -> dict:
 def _check_label(text: str) -> None:
     if not text or len(text.encode("utf-8")) > p.LABEL_MAX_BYTES:
         raise _UsageError(f"a label has 1 to {p.LABEL_MAX_BYTES} bytes")
-    if text.startswith("@") or text.isdigit() or any(c.isspace() or not c.isprintable() for c in text):
-        raise _UsageError("a label has no spaces, does not start with @ and is not a number")
+    if (text.startswith("@") or text.isdigit() or text.lower() == "relay"
+            or any(c.isspace() or not c.isprintable() for c in text)):
+        raise _UsageError("a label has no spaces, does not start with @, is not a number nor 'relay'")
 
 
 def _resolve_port(dev: Devhub, spec: str) -> int:
@@ -440,6 +448,16 @@ def _resolve_port(dev: Devhub, spec: str) -> int:
         if label and label.lower() == spec.lower():
             return port
     raise _UsageError(f"invalid port '{spec}': not a number nor a label; @text chooses by attached device")
+
+
+def _resolve_relay(dev: Devhub, spec: str) -> int:
+    """Relay number from a command line argument: a number or a label."""
+    if spec.isdigit():
+        return int(spec)
+    for relay, label in enumerate(dev.get_relay_labels(), start=1):
+        if label and label.lower() == spec.lower():
+            return relay
+    raise _UsageError(f"invalid relay '{spec}': not a number nor a label")
 
 
 def _parse_current(text: str) -> int:
@@ -614,12 +632,17 @@ def _run(args: argparse.Namespace) -> int:
             if args.port is not None:
                 if args.text is None and not args.clear:
                     raise _UsageError("give the new label, or --clear to remove it")
-                port = _resolve_port(dev, args.port)
                 if args.text is not None:
                     _check_label(args.text)
-                dev.set_label(port, "" if args.clear else args.text)
+                text = "" if args.clear else args.text
+                if args.port.lower() == "relay":
+                    dev.set_relay_label(1, text)
+                else:
+                    dev.set_label(_resolve_port(dev, args.port), text)
             for port, label in enumerate(dev.get_labels(), start=1):
                 print(f"port {port}: {label or '-'}")
+            for relay, label in enumerate(dev.get_relay_labels(), start=1):
+                print(f"relay {relay}: {label or '-'}")
             if args.port is not None:
                 print("(kept in flash only after 'devhub defaults save')")
         elif args.command == "find":
@@ -630,10 +653,11 @@ def _run(args: argparse.Namespace) -> int:
         elif args.command == "all":
             dev.set_all(args.action == "on")
         elif args.command == "relay":
+            relay = _resolve_relay(dev, args.n)
             if args.action == "cycle":
-                dev.pulse_relay(args.n, args.ms)
+                dev.pulse_relay(relay, args.ms)
             else:
-                dev.set_relay(args.n, disconnected=args.action == "disconnect")
+                dev.set_relay(relay, disconnected=args.action == "disconnect")
         elif args.command == "defaults":
             if args.action == "set":
                 dev.set_defaults(args.ports)

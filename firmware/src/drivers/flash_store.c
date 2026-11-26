@@ -6,6 +6,9 @@
 
 #define STORE_ADDR 0x0807F800u // last 2 kB page, reserved in the linker script
 #define STORE_MAGIC 0x42554844u // "DHUB"
+// Records written when the data area held 96 bytes: the CRC follows the data area,
+// so they are still recognised, checked at that size.
+#define LEGACY_MAX_LEN 96
 
 typedef struct {
     uint32_t magic;
@@ -30,12 +33,20 @@ static uint32_t crc32(const uint8_t *p, uint32_t n) {
     return ~crc;
 }
 
+// True if the CRC stored after a data area of `capacity` bytes matches the record.
+static bool crc_ok(uint32_t capacity) {
+    uint32_t n = offsetof(record_t, data) + capacity;
+    uint32_t stored;
+    memcpy(&stored, (const void *)(STORE_ADDR + n), sizeof stored);
+    return crc32((const uint8_t *)STORE_ADDR, n) == stored;
+}
+
 bool flash_store_load(uint8_t version, void *data, uint8_t len) {
     const record_t *r = (const record_t *)STORE_ADDR;
     if (len > FLASH_STORE_MAX_LEN || r->magic != STORE_MAGIC || r->version != version || r->len != len) {
         return false;
     }
-    if (crc32((const uint8_t *)r, offsetof(record_t, crc)) != r->crc) {
+    if (!crc_ok(FLASH_STORE_MAX_LEN) && !(len <= LEGACY_MAX_LEN && crc_ok(LEGACY_MAX_LEN))) {
         return false;
     }
     memcpy(data, r->data, len);
